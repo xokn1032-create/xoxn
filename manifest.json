@@ -1,0 +1,13 @@
+{
+  "name": "My Web App",
+  "short_name": "My App",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/icons/app-icon.jpg",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
