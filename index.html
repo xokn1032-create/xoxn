@@ -1,0 +1,1998 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Alien Signal Receiver</title>
+<meta name="description" content="A hybrid obsidian-teal alien radio receiver and vocabulary pad with 14 language channels, glitching wireframe alien canvas, speech synthesis, CC-CEDICT and JMdict importers, and constellation Poem mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+Cuneiform&display=swap">
+<style>
+  :root {
+    --case: #d5e4de;
+    --scr-top: #041312;
+    --scr-bot: #02090b;
+    --panel: rgba(4, 20, 22, 0.92);
+    --panel-hover: rgba(12, 42, 44, 0.96);
+    --g: #3dff9e;
+    --g-dim: rgba(61, 255, 158, 0.16);
+    --c: #25e6ff;
+    --c-dim: rgba(37, 230, 255, 0.18);
+    --m: #ff2bd0;
+    --w: #eafff4;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --case: #000000; }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+
+  body {
+    background: var(--case);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding:
+      max(10px, env(safe-area-inset-top, 0px))
+      max(10px, env(safe-area-inset-right, 0px))
+      max(10px, env(safe-area-inset-bottom, 0px))
+      max(10px, env(safe-area-inset-left, 0px));
+    font-family: "Share Tech Mono", ui-monospace, Menlo, "Noto Sans Cuneiform", monospace;
+    overflow: hidden;
+  }
+
+  /* Explicit dark obsidian-teal styling for all buttons */
+  button {
+    appearance: none;
+    -webkit-appearance: none;
+    font: inherit;
+    color: var(--g);
+    background: var(--panel);
+    border: 1px solid rgba(61, 255, 158, 0.5);
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+  }
+  button:hover {
+    background: var(--panel-hover);
+    border-color: var(--g);
+  }
+  button:active { transform: scale(0.97); }
+  button:focus-visible {
+    outline: 2px solid var(--m);
+    outline-offset: 2px;
+  }
+
+  /* Main obsidian-teal receiver chassis */
+  .pad {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    height: 100%;
+    min-height: 480px;
+    max-height: 860px;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 14px max(12px, env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--scr-top) 0%, var(--scr-bot) 100%);
+    color: var(--g);
+    border: 1px solid rgba(61, 255, 158, 0.68);
+    border-radius: 26px;
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.45),
+      0 0 0 1px rgba(37, 230, 255, 0.22) inset,
+      0 0 28px rgba(37, 230, 255, 0.14);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Background wireframe alien + perspective grid canvas */
+  canvas#bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Non-interactive subtle CRT scanline overlay */
+  .pad::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 3px,
+      rgba(0, 0, 0, 0.16) 3px,
+      rgba(0, 0, 0, 0.16) 4px
+    );
+    z-index: 2;
+  }
+
+  /* Foreground UI always above canvas and scanlines */
+  .layer {
+    position: relative;
+    z-index: 5;
+    pointer-events: auto;
+  }
+
+  /* Non-clipping single-row header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    padding-bottom: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 0.86rem;
+    letter-spacing: 0.06em;
+    color: var(--g);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .alien-ico {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    display: block;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .badge {
+    font-size: 0.58rem;
+    letter-spacing: 0.07em;
+    padding: 4px 8px;
+    border-radius: 999px;
+    color: var(--g);
+    background: rgba(61, 255, 158, 0.1);
+    border: 1px solid rgba(61, 255, 158, 0.45);
+    white-space: nowrap;
+  }
+  .badge-long { display: none; }
+  @media (min-width: 410px) {
+    .badge-short { display: none; }
+    .badge-long { display: inline; }
+  }
+  #menuBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    flex-shrink: 0;
+    padding: 0;
+    font-size: 1.05rem;
+    color: var(--c);
+    background: var(--panel);
+    border: 1px solid rgba(37, 230, 255, 0.58);
+    border-radius: 9px;
+  }
+  #menuBtn:hover {
+    background: var(--panel-hover);
+    border-color: var(--c);
+    color: var(--w);
+  }
+  #menuBtn[aria-expanded="true"] {
+    background: var(--c);
+    color: var(--scr-bot);
+    border-color: var(--c);
+  }
+
+  /* Centered main word stage */
+  .stage-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+  }
+  .stage {
+    flex: 1 1 auto;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px 6px 12px;
+  }
+  #ct {
+    display: inline-block;
+    margin-bottom: 10px;
+    padding: 2px 10px;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--c);
+    background: rgba(4, 20, 22, 0.78);
+    border: 1px solid rgba(37, 230, 255, 0.34);
+    border-radius: 999px;
+  }
+  .hz {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-radius: 12px;
+    color: var(--w);
+    font-family: "PingFang SC", "Noto Sans SC", "Hiragino Kaku Gothic ProN", "Noto Sans Cuneiform", sans-serif;
+    font-size: clamp(2.8rem, 16vw, 5.2rem);
+    line-height: 1.15;
+    white-space: nowrap;
+    text-shadow: 0 0 6px var(--scr-bot), 0 0 20px rgba(37, 230, 255, 0.52);
+    padding: 6px 4px;
+  }
+  .hz:hover { background: transparent; border-color: transparent; }
+  .hz.verse {
+    white-space: normal;
+    font-size: clamp(1.15rem, min(5.4vw, 4.6vh), 2.3rem);
+    line-height: 1.48;
+  }
+  .j { animation: glitch-j 0.42s steps(2); }
+  @keyframes glitch-j {
+    0% { transform: translateX(-10px) skewX(22deg); text-shadow: -8px 0 var(--m), 8px 0 var(--c); }
+    40% { transform: translateX(8px); text-shadow: 6px 2px var(--m), -6px -2px var(--c); clip-path: inset(28% 0 22% 0); }
+    70% { transform: translateX(-4px) skewX(-10deg); }
+  }
+
+  #py {
+    color: var(--c);
+    font-size: 1rem;
+    min-height: 1.4em;
+    letter-spacing: 0.04em;
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .py-kana {
+    display: inline-block;
+    padding: 2px 12px;
+    font-family: "PingFang SC", "Noto Sans SC", "Hiragino Kaku Gothic ProN", sans-serif;
+    font-size: 1.05rem;
+    color: var(--c);
+    background: rgba(37, 230, 255, 0.12);
+    border: 1px solid rgba(37, 230, 255, 0.35);
+    border-radius: 999px;
+    letter-spacing: 0.08em;
+  }
+  .py-romaji {
+    font-size: 0.88rem;
+    color: var(--g);
+    letter-spacing: 0.1em;
+    text-transform: lowercase;
+    opacity: 0.92;
+  }
+  #en {
+    color: var(--w);
+    font-size: clamp(1rem, 4.4vw, 1.35rem);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 8px;
+    max-width: 96%;
+    line-height: 1.3;
+  }
+  #sub {
+    color: var(--g);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0.88;
+    margin-top: 6px;
+  }
+
+  /* Glowing green hairline divider */
+  .divider {
+    width: 100%;
+    height: 1px;
+    border: 0;
+    background: linear-gradient(90deg, transparent 0%, var(--g) 16%, var(--g) 84%, transparent 100%);
+    box-shadow: 0 0 8px rgba(61, 255, 158, 0.55);
+    margin: 4px 0 10px;
+    opacity: 0.9;
+  }
+
+  /* Auto-advance progress bar */
+  .bar {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--g-dim);
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--g), var(--c));
+    transform: scaleX(0);
+    transform-origin: 0 0;
+  }
+  .bar i.run { animation: fill 20s linear forwards; }
+  @keyframes fill { to { transform: scaleX(1); } }
+
+  /* Transport controls */
+  .transport {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  .transport.has-full {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .transport button {
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 0.88rem;
+    color: var(--g);
+    background: var(--panel);
+    border: 1px solid rgba(61, 255, 158, 0.55);
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .transport button:hover {
+    background: var(--panel-hover);
+    border-color: var(--g);
+    color: var(--w);
+  }
+  #auto.on {
+    background: var(--g);
+    color: var(--scr-bot);
+    border-color: var(--g);
+    font-weight: 700;
+  }
+
+  #tp {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--c);
+    background: rgba(4, 20, 22, 0.92);
+    border: 1px solid rgba(37, 230, 255, 0.45);
+    border-radius: 10px;
+  }
+  #tp:hover {
+    background: var(--panel-hover);
+    border-color: var(--c);
+    color: var(--w);
+  }
+
+  footer {
+    width: 100%;
+    text-align: center;
+    font-size: 0.66rem;
+    letter-spacing: 0.11em;
+    color: var(--c);
+    opacity: 0.9;
+    padding-top: 10px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Hidden-by-default Channel Drawer Overlay */
+  .drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 12px;
+    background: rgba(1, 8, 9, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .drawer-backdrop.open {
+    display: flex;
+  }
+  .deck-wrap {
+    width: 100%;
+    max-height: 90%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    overflow-y: auto;
+    background: linear-gradient(180deg, rgba(6, 26, 25, 0.98) 0%, rgba(2, 11, 13, 0.99) 100%);
+    border: 1px solid rgba(37, 230, 255, 0.52);
+    border-radius: 18px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 22px rgba(37, 230, 255, 0.18);
+  }
+  .deck-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .deck-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    color: var(--c);
+    text-transform: uppercase;
+  }
+  #closeDeck {
+    min-width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: var(--g);
+    background: rgba(4, 20, 22, 0.92);
+    border: 1px solid rgba(61, 255, 158, 0.42);
+  }
+  #closeDeck:hover {
+    background: rgba(61, 255, 158, 0.18);
+    border-color: var(--g);
+  }
+  #langs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  #langs button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    color: var(--g);
+    background: var(--panel);
+    border: 1px solid rgba(61, 255, 158, 0.28);
+    border-radius: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #langs button .ic {
+    font-family: "Noto Sans Cuneiform", "PingFang SC", sans-serif;
+    font-size: 0.95rem;
+    color: var(--c);
+  }
+  #langs button:hover {
+    background: var(--panel-hover);
+    border-color: var(--c);
+  }
+  #langs button.on {
+    background: rgba(37, 230, 255, 0.2);
+    border-color: var(--c);
+    color: var(--w);
+    box-shadow: 0 0 12px rgba(37, 230, 255, 0.28) inset;
+  }
+  #langs button.on .ic { color: var(--g); }
+
+  #poemBtn {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--c);
+    background: rgba(4, 20, 22, 0.92);
+    border: 1px solid rgba(37, 230, 255, 0.5);
+    border-radius: 10px;
+  }
+  #poemBtn.on {
+    background: var(--c);
+    color: var(--scr-bot);
+    border-color: var(--c);
+    box-shadow: 0 0 16px rgba(37, 230, 255, 0.45);
+  }
+
+  /* Dictionary importer cards inside drawer */
+  .dict-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 2px;
+  }
+  .dict-divider {
+    width: 100%;
+    height: 1px;
+    border: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(37, 230, 255, 0.55) 18%, rgba(61, 255, 158, 0.55) 82%, transparent 100%);
+    margin: 2px 0;
+  }
+  .dict-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dict-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: var(--c);
+    text-transform: uppercase;
+  }
+  .dict-status {
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    color: var(--g);
+    opacity: 0.92;
+    text-align: right;
+  }
+  .script-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .script-toggle.jp-toggle {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .script-toggle button {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+    color: var(--g);
+    background: var(--panel);
+    border: 1px solid rgba(61, 255, 158, 0.3);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .script-toggle button.on {
+    background: rgba(37, 230, 255, 0.22);
+    border-color: var(--c);
+    color: var(--w);
+    box-shadow: 0 0 10px rgba(37, 230, 255, 0.26) inset;
+  }
+  .dict-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+  .file-btn {
+    flex: 1 1 auto;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: var(--g);
+    background: rgba(4, 20, 22, 0.92);
+    border: 1px dashed rgba(61, 255, 158, 0.55);
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .file-btn:hover {
+    background: var(--panel-hover);
+    border-color: var(--g);
+    color: var(--w);
+  }
+  .file-btn input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .reset-btn {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 0.74rem;
+    color: var(--m);
+    background: rgba(20, 6, 18, 0.85);
+    border: 1px solid rgba(255, 43, 208, 0.45);
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .reset-btn:hover {
+    background: rgba(255, 43, 208, 0.18);
+    border-color: var(--m);
+    color: var(--w);
+  }
+  .reset-btn[hidden] { display: none; }
+  .dict-hint {
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    color: var(--c);
+    opacity: 0.78;
+    text-align: center;
+  }
+
+  @media (orientation: landscape) and (min-width: 640px) {
+    .pad {
+      max-width: 860px;
+      max-height: 600px;
+      padding: 16px 24px 14px;
+    }
+    .drawer-backdrop {
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+    .deck-wrap {
+      max-width: 540px;
+      max-height: 92%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .j { animation: none; }
+    .bar i.run { animation: none; transform: scaleX(1); }
+  }
+</style>
+</head>
+<body>
+<main class="pad" aria-label="Alien Signal Receiver">
+  <canvas id="bg" aria-hidden="true"></canvas>
+
+  <header class="layer">
+    <div class="brand">
+      <svg class="alien-ico" viewBox="0 0 11 8" aria-hidden="true">
+        <path fill="#a855f7" d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v2H0zM2 5h7v1H2zM10 5h1v2h-1zM2 6h1v1H2zM8 6h1v1H8zM3 7h2v1H3zM6 7h2v1H6z"/>
+      </svg>
+      <span>ALIEN SIGNAL</span>
+    </div>
+    <div class="header-right">
+      <span class="badge"><span class="badge-short">ACTIVE</span><span class="badge-long">TRANSMISSION ACTIVE</span></span>
+      <button id="menuBtn" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Open transmission channels">☰</button>
+    </div>
+  </header>
+
+  <section class="stage-wrap layer">
+    <div class="stage">
+      <span id="ct">1 / 24</span>
+      <button class="hz" id="hz" type="button" lang="zh-CN" title="Tap to hear pronunciation">外星人</button>
+      <div id="py" aria-live="polite"></div>
+      <p id="en">ALIEN</p>
+      <p id="sub">CHINESE · MODERN</p>
+    </div>
+
+    <hr class="divider">
+
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <div class="transport" id="transport">
+      <button id="say" type="button">🔊 Hear</button>
+      <button id="auto" type="button" aria-pressed="false">▶ Auto</button>
+      <button id="nx" type="button">Next</button>
+    </div>
+    <button id="tp" type="button">Show reading</button>
+  </section>
+
+  <!-- Hidden-by-default Channel Drawer -->
+  <div class="drawer-backdrop" id="drawer" aria-hidden="true">
+    <aside class="deck-wrap" role="dialog" aria-modal="true" aria-label="Transmission Channels">
+      <div class="deck-head">
+        <div class="deck-label">TRANSMISSION CHANNELS</div>
+        <button id="closeDeck" type="button" aria-label="Close channels menu">✕</button>
+      </div>
+      <nav id="langs"></nav>
+      <button id="poemBtn" type="button" aria-pressed="false">✦ Poem Mode</button>
+
+      <div class="dict-section">
+        <hr class="dict-divider">
+        <div class="dict-head">
+          <div class="dict-label">CHINESE DICTIONARY (CC-CEDICT)</div>
+          <span class="dict-status" id="cedictStatus">Built-in: 24 words</span>
+        </div>
+        <div class="script-toggle" role="group" aria-label="Chinese script">
+          <button id="btnSimp" type="button" class="on" aria-pressed="true">简体 Simplified</button>
+          <button id="btnTrad" type="button" aria-pressed="false">繁體 Traditional</button>
+        </div>
+        <div class="dict-actions">
+          <label class="file-btn" for="cedictFile">
+            <span>📂 Import cedict_ts.u8</span>
+            <input id="cedictFile" type="file">
+          </label>
+          <button id="cedictReset" class="reset-btn" type="button" hidden>Reset to built-in</button>
+        </div>
+        <p class="dict-hint">Select the extracted cedict_ts.u8 file (or .txt)</p>
+      </div>
+
+      <div class="dict-section">
+        <hr class="dict-divider">
+        <div class="dict-head">
+          <div class="dict-label">JAPANESE DICTIONARY (JMDICT)</div>
+          <span class="dict-status" id="jmdictStatus">Built-in: 18 words</span>
+        </div>
+        <div class="script-toggle jp-toggle" role="group" aria-label="Japanese script">
+          <button id="btnJpKanji" type="button" class="on" aria-pressed="true">漢字 Kanji</button>
+          <button id="btnJpHira" type="button" aria-pressed="false">ひらがな</button>
+          <button id="btnJpKata" type="button" aria-pressed="false">カタカナ</button>
+        </div>
+        <div class="dict-actions">
+          <label class="file-btn" for="jmdictFile">
+            <span>📂 Import term_bank_*.json</span>
+            <input id="jmdictFile" type="file" multiple>
+          </label>
+          <button id="jmdictReset" class="reset-btn" type="button" hidden>Reset to built-in</button>
+        </div>
+        <p class="dict-hint">Select one or more extracted term_bank_*.json files</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="layer" id="st">INCOMING SIGNAL · UNKNOWN CIVILIZATION</footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const parse = str => str.trim().split('\n').map(row => row.split('|'));
+
+  // 14 language channels with built-in vocabularies
+  const D = {
+    Chinese: {
+      voice: ['zh-CN', 'zh-TW'],
+      icon: '中',
+      era: 'MODERN',
+      words: parse(`外星人|wàixīngrén|alien
+信号|xìnhào|signal
+星星|xīngxing|star
+月亮|yuèliang|moon
+太阳|tàiyáng|sun
+宇宙|yǔzhòu|universe
+飞船|fēichuán|spaceship
+梦|mèng|dream
+你好|nǐ hǎo|hello
+谢谢|xièxie|thank you
+朋友|péngyou|friend
+家|jiā|home, family
+爱|ài|love
+水|shuǐ|water
+火|huǒ|fire
+山|shān|mountain
+花|huā|flower
+天|tiān|sky, day
+猫|māo|cat
+狗|gǒu|dog
+光|guāng|light
+未来|wèilái|future
+银河|yínhé|Milky Way
+奇迹|qíjì|miracle`)
+    },
+    Sumerian: {
+      voice: ['it-IT'],
+      icon: '𒀭',
+      era: 'ANCIENT',
+      note: 'sound reconstructed',
+      words: parse(`𒀭|an|sky, heaven
+𒆠|ki|earth, place|chi
+𒀀|a|water
+𒌓|ud|day, sun
+𒀯|mul|star
+𒆳|kur|mountain, land
+𒈗|lugal|king
+𒂗|en|lord
+𒇽|lu₂|person|lu
+𒊩|munus|woman
+𒂼|ama|mother
+𒀜|ad|father
+𒌉|dumu|child
+𒂍|e₂|house, temple|e
+𒌷|uru|city
+𒃲|gal|big, great
+𒅆|igi|eye|ighi
+𒋗|šu|hand|sciu
+𒉈|izi|fire
+𒁾|dub|clay tablet
+𒍣|zi|life
+𒀭𒆠|an-ki|universe`)
+    },
+    Akkadian: {
+      voice: ['it-IT'],
+      icon: '𒂗',
+      era: 'ANCIENT',
+      note: 'Sumerian word-signs',
+      words: parse(`𒀭|šamû|sky
+𒆠|erṣetu|earth
+𒀀|mû|water
+𒉈|išātu|fire
+𒌓|ūmu|day
+𒀯|kakkabu|star
+𒆳|šadû|mountain
+𒈗|šarru|king
+𒇽|awīlu|person
+𒊩|sinništu|woman
+𒂼|ummu|mother
+𒀜|abu|father
+𒂍|bītu|house
+𒌷|ālu|city
+𒃲|rabû|great
+𒅆|īnu|eye
+𒋗|qātu|hand
+𒄩|nūnu|fish`)
+    },
+    Nahuatl: {
+      voice: ['es-MX', 'es-US', 'es-ES'],
+      icon: '☀',
+      era: 'CLASSICAL',
+      note: 'Spanish voice',
+      words: parse(`niltze|niltze|hello
+tlazohcamati|tlazohcamati|thank you
+atl|atl|water
+tletl|tletl|fire
+tlalli|tlalli|earth|tlali
+ehecatl|ehecatl|wind
+tonatiuh|tonatiuh|sun
+metztli|metztli|moon
+citlalin|citlalin|star
+ilhuicatl|ilhuicatl|sky
+tepetl|tepetl|mountain
+cuahuitl|cuahuitl|tree
+xochitl|xochitl|flower|shochitl
+calli|calli|house|cali
+yollotl|yollotl|heart|yolotl
+temictli|temictli|dream
+yohualli|yohualli|night
+cemanahuac|cemanahuac|universe`)
+    },
+    Maya: {
+      voice: ['es-MX', 'es-US', 'es-ES'],
+      icon: '◈',
+      era: 'YUCATEC',
+      note: 'Spanish voice',
+      words: parse(`ba’ax ka wa’alik|ba’ax ka wa’alik|hello
+dyos bo’otik|dyos bo’otik|thank you
+ja’|ja’|water
+k’áak’|k’áak’|fire
+lu’um|lu’um|earth
+ka’an|ka’an|sky
+k’iin|k’iin|sun, day
+uj|uj|moon
+eek’|eek’|star
+iik’|iik’|wind
+che’|che’|tree
+lool|lool|flower
+naj|naj|house
+na’|na’|mother
+peek’|peek’|dog
+kay|kay|fish
+báalam|báalam|jaguar
+ixi’im|ixi’im|maize`)
+    },
+    Japanese: {
+      voice: ['ja-JP'],
+      icon: 'あ',
+      era: 'MODERN',
+      words: parse(`こんにちは|konnichiwa|hello|こんにちは
+ありがとう|arigatō|thank you|ありがとう
+水|mizu|water|みず
+火|hi|fire|ひ
+山|yama|mountain|やま
+空|sora|sky|そら
+星|hoshi|star|ほし
+月|tsuki|moon|つき
+太陽|taiyō|sun|たいよう
+海|umi|sea|うみ
+花|hana|flower|はな
+木|ki|tree|き
+雨|ame|rain|あめ
+猫|neko|cat|ねこ
+犬|inu|dog|いぬ
+友達|tomodachi|friend|ともだち
+夢|yume|dream|ゆめ
+宇宙|uchū|universe|うちゅう`)
+    },
+    Latin: {
+      voice: ['it-IT'],
+      icon: 'Ⅻ',
+      era: 'CLASSICAL',
+      note: 'Italian voice',
+      words: parse(`salve|salve|hello
+gratias|gratias|thank you|grazias
+aqua|aqua|water
+ignis|ignis|fire
+terra|terra|earth
+caelum|caelum|sky|celum
+sol|sol|sun
+luna|luna|moon
+stella|stella|star
+mons|mons|mountain
+mare|mare|sea
+arbor|arbor|tree
+flos|flos|flower
+domus|domus|house
+amor|amor|love
+vita|vita|life
+cor|cor|heart
+lux|lux|light
+nox|nox|night
+somnium|somnium|dream
+mundus|mundus|world
+miraculum|miraculum|miracle`)
+    },
+    Greek: {
+      voice: ['el-GR'],
+      icon: 'Ω',
+      era: 'ANCIENT',
+      note: 'modern voice',
+      words: parse(`χαῖρε|chaîre|hello
+ὕδωρ|hýdōr|water
+πῦρ|pŷr|fire
+γῆ|gê|earth
+οὐρανός|ouranós|sky
+ἥλιος|hḗlios|sun
+σελήνη|selḗnē|moon
+ἀστήρ|astḗr|star
+θάλασσα|thálassa|sea
+ὄρος|óros|mountain
+ἄνθος|ánthos|flower
+οἶκος|oîkos|house
+ἄνθρωπος|ánthrōpos|human
+μήτηρ|mḗtēr|mother
+πατήρ|patḗr|father
+φίλος|phílos|friend
+ψυχή|psychḗ|soul
+σοφία|sophía|wisdom`)
+    },
+    Arabic: {
+      voice: ['ar-SA', 'ar-001'],
+      icon: 'ع',
+      era: 'MODERN',
+      rtl: true,
+      words: parse(`مرحبا|marḥaban|hello
+شكرا|shukran|thank you
+سلام|salām|peace
+ماء|māʼ|water
+نار|nār|fire
+أرض|ʼarḍ|earth
+سماء|samāʼ|sky
+شمس|shams|sun
+قمر|qamar|moon
+نجمة|najma|star
+جبل|jabal|mountain
+بحر|baḥr|sea
+شجرة|shajara|tree
+زهرة|zahra|flower
+بيت|bayt|house
+صديق|ṣadīq|friend
+حُبّ|ḥubb|love
+قلب|qalb|heart
+نور|nūr|light
+ليل|layl|night
+حُلم|ḥulm|dream
+كون|kawn|universe`)
+    },
+    Hebrew: {
+      voice: ['he-IL'],
+      icon: 'א',
+      era: 'MODERN',
+      rtl: true,
+      words: parse(`שלום|shalom|hello, peace
+תודה|toda|thank you
+מים|mayim|water
+אש|esh|fire
+ארץ|eretz|earth
+שמים|shamayim|sky
+שמש|shemesh|sun
+ירח|yare’akh|moon
+כוכב|kokhav|star
+הר|har|mountain
+ים|yam|sea
+עץ|etz|tree
+פרח|perakh|flower
+בית|bayit|house
+אמא|ima|mom
+אבא|aba|dad
+לב|lev|heart
+חלום|khalom|dream`)
+    },
+    Sanskrit: {
+      voice: ['hi-IN'],
+      icon: 'अ',
+      era: 'CLASSICAL',
+      note: 'Hindi voice',
+      words: parse(`जल|jala|water
+अग्नि|agni|fire
+भूमि|bhūmi|earth
+आकाश|ākāśa|sky
+सूर्य|sūrya|sun
+चन्द्र|candra|moon
+तारा|tārā|star
+पर्वत|parvata|mountain
+वृक्ष|vṛkṣa|tree
+पुष्प|puṣpa|flower
+गृह|gṛha|house
+माता|mātā|mother
+पिता|pitā|father
+मित्र|mitra|friend
+हृदय|hṛdaya|heart
+ज्ञान|jñāna|knowledge
+सत्य|satya|truth
+शान्ति|śānti|peace`)
+    },
+    Hindi: {
+      voice: ['hi-IN'],
+      icon: 'ह',
+      era: 'MODERN',
+      words: parse(`नमस्ते|namaste|hello
+धन्यवाद|dhanyavād|thank you
+पानी|pānī|water
+आग|āg|fire
+धरती|dhartī|earth
+आसमान|āsmān|sky
+सूरज|sūraj|sun
+चाँद|chā̃d|moon
+पहाड़|pahāṛ|mountain
+पेड़|peṛ|tree
+फूल|phūl|flower
+घर|ghar|house
+माँ|mā̃|mother
+दोस्त|dost|friend
+दिल|dil|heart
+किताब|kitāb|book
+प्यार|pyār|love
+सपना|sapnā|dream`)
+    },
+    Russian: {
+      voice: ['ru-RU'],
+      icon: 'Я',
+      era: 'MODERN',
+      words: parse(`привет|privét|hi
+спасибо|spasíbo|thank you
+вода|vodá|water
+огонь|ogón’|fire
+земля|zemlyá|earth
+небо|nébo|sky
+солнце|sóntse|sun
+луна|luná|moon
+звезда|zvezdá|star
+гора|gorá|mountain
+море|móre|sea
+дерево|dérevo|tree
+цветок|tsvetók|flower
+дом|dom|house
+друг|drug|friend
+любовь|lyubóv’|love
+сердце|sértse|heart
+свет|svet|light
+ночь|noch’|night
+мечта|mechtá|dream
+космос|kósmos|space
+вселенная|vselénnaya|universe`)
+    },
+    Ukrainian: {
+      voice: ['uk-UA'],
+      icon: 'Ї',
+      era: 'MODERN',
+      words: parse(`привіт|pryvít|hi
+дякую|diákuiu|thank you
+вода|vodá|water
+вогонь|vohón’|fire
+земля|zemliá|earth
+небо|nébo|sky
+сонце|sóntse|sun
+місяць|mísiats’|moon
+зірка|zírka|star
+гора|horá|mountain
+море|móre|sea
+квітка|kvítka|flower
+дім|dim|house
+друг|druh|friend
+серце|sértse|heart
+кіт|kit|cat
+ніч|nich|night
+мрія|mríia|dream`)
+    }
+  };
+
+  // Traditional equivalents for built-in Chinese words
+  const ZH_TRAD = {
+    '外星人': '外星人',
+    '信号': '信號',
+    '星星': '星星',
+    '月亮': '月亮',
+    '太阳': '太陽',
+    '宇宙': '宇宙',
+    '飞船': '飛船',
+    '梦': '夢',
+    '你好': '你好',
+    '谢谢': '謝謝',
+    '朋友': '朋友',
+    '家': '家',
+    '爱': '愛',
+    '水': '水',
+    '火': '火',
+    '山': '山',
+    '花': '花',
+    '天': '天',
+    '猫': '貓',
+    '狗': '狗',
+    '光': '光',
+    '未来': '未來',
+    '银河': '銀河',
+    '奇迹': '奇蹟'
+  };
+
+  const EN = `The Mystery Beyond the Stars
+In the night sky are countless stars,
+each one holds a secret of its own.
+Yet when I gaze up at the sky,
+I think of a mystery deeper than the stars.
+She is quiet as moonlight,
+deep as a faraway river of stars.
+No map can describe her world,
+no number can measure her beauty.
+Perhaps the universe has an edge,
+perhaps one day the stars will be understood.
+But her story stays as vast as the universe,
+and in every unknown, a miracle shines.`.split('\n');
+
+  const V = {
+    Chinese: `星辰之外的谜|Xīngchén zhī wài de mí
+夜空中有无数颗星星，|Yèkōng zhōng yǒu wúshù kē xīngxing,
+每一颗都有自己的秘密。|Měi yì kē dōu yǒu zìjǐ de mìmì.
+可是，当我仰望星空，|Kěshì, dāng wǒ yǎngwàng xīngkōng,
+我想到一个比星辰更神秘的谜。|Wǒ xiǎngdào yí ge bǐ xīngchén gèng shénmì de mí.
+她像月光一样安静，|Tā xiàng yuèguāng yíyàng ānjìng,
+像遥远的星河一样深邃。|Xiàng yáoyuǎn de xīnghé yíyàng shēnsuì.
+没有地图能够描绘她的世界，|Méiyǒu dìtú nénggòu miáohuì tā de shìjiè,
+没有数字能够计算她的美丽。|Méiyǒu shùzì nénggòu jìsuàn tā de měilì.
+也许宇宙有它的边界，|Yěxǔ yǔzhòu yǒu tā de biānjiè,
+也许星星终有一天会被理解。|Yěxǔ xīngxing zhōng yǒu yì tiān huì bèi lǐjiě.
+但她的故事仍像宇宙一样辽阔，|Dàn tā de gùshi réng xiàng yǔzhòu yíyàng liáokuò,
+在每一个未知之中，闪耀着奇迹。|Zài měi yí ge wèizhī zhī zhōng, shǎnyàozhe qíjì.`,
+    Sumerian: `𒀭𒀯|an mul
+𒈪 𒀭 𒀯𒀯|gi₆ an mul mul
+𒀯 𒁹|mul diš
+𒅆 𒀭|igi an
+𒃲 𒀯|gal mul
+𒀭𒂗𒍪 𒌓|suen ud
+𒀀 𒇉 𒀯|id₂ mul
+𒉡 𒁾 𒆠|nu dub ki
+𒉡 𒁹 𒉡 𒈫|nu diš nu min
+𒀭 𒆠|an ki
+𒌓 𒁹 𒀯 𒍪|ud diš mul zu
+𒊩 𒀭 𒆠 𒃲|munus an ki gal
+𒉡 𒍪 𒀯|nu zu mul`,
+    Nahuatl: `Ichtacayotl citlaltin inalco
+Yohualtica ilhuicac cencah miec citlaltin,
+cecentetl quipiya iichtacayo.
+Auh in ihcuac niquimitta in citlaltin,
+niquilnamiqui ce ichtacayotl, ocachi ohui in ahmo citlaltin.
+Yehhuatl matca, in yuhqui metztli itlanex,
+huecatlan, in yuhqui huehca citlalatoyatl.
+Ahmo ce amatl huel quihtoz in icemanahuac,
+ahmo ce tlapohualli huel quitamachihuaz in icualnezca.
+Azo in cemanahuac quipiya itlamian,
+azo quemman tiquimiximatizque in citlaltin.
+Yece itlahtollo huei, in yuhqui cemanahuac,
+auh in itech mochi tlein ahmo ticmati, pepetlaca tlamahuizolli.`,
+    Latin: `Aenigma ultra sidera
+In caelo nocturno stellae innumerabiles sunt,
+unaquaeque suum secretum habet.
+Sed cum sidera suspicio,
+aenigma sideribus arcanius cogito.
+Illa quieta est sicut lumen lunae,
+profunda sicut flumen stellarum longinquum.
+Nulla tabula mundum eius describere potest,
+nullus numerus pulchritudinem eius metiri potest.
+Fortasse universum finem suum habet,
+fortasse stellae aliquando intellegentur.
+At fabula eius adhuc vasta est sicut mundus,
+et in omni re ignota miraculum fulget.`,
+    Arabic: `لغز ما وراء النجوم
+في سماء الليل نجوم لا تُحصى،
+ولكل نجمة سرّها.
+لكن حين أتأمل السماء،
+أفكر في لغز أغمض من النجوم.
+هي هادئة كضوء القمر،
+عميقة كنهر نجوم بعيد.
+لا خريطة تستطيع أن ترسم عالمها،
+ولا عدد يستطيع أن يحسب جمالها.
+ربما للكون حدود،
+وربما تُفهم النجوم يومًا ما.
+لكن حكايتها تبقى واسعة كالكون،
+وفي كل مجهول تلمع معجزة.`,
+    Russian: `Тайна за пределами звёзд
+В ночном небе бесчисленные звёзды,
+и у каждой есть свой секрет.
+Но когда я смотрю на звёзды,
+я думаю о тайне, что загадочнее звёзд.
+Она тиха, как лунный свет,
+глубока, как далёкая звёздная река.
+Ни одна карта не опишет её мир,
+ни одно число не измерит её красоту.
+Может быть, у Вселенной есть край,
+может быть, звёзды когда-нибудь будут поняты.
+Но её история безгранична, как космос,
+и в каждой неизвестности сияет чудо.`
+  };
+
+  // Safe DOM helper
+  const $ = id => document.getElementById(id);
+  const hz = $('hz');
+  const S = (typeof window !== 'undefined' && window.speechSynthesis) ? window.speechSynthesis : null;
+
+  // App state
+  let lang = 'Chinese';
+  let poem = false;
+  let show = false;
+  let auto = false;
+  let lock = null;
+  let burst = 0;
+  let i = 0;
+  let zhScript = 'simp';
+  let jpScript = 'kanji';
+  let cedictEntries = null;
+  let jmdictEntries = null;
+  const BUILTIN_ZH_WORDS = D.Chinese.words.map(row => [...row]);
+  const BUILTIN_JP_WORDS = D.Japanese.words.map(row => [...row]);
+  let W = BUILTIN_ZH_WORDS.map(row => [...row]);
+
+  // --- Pure-JS Kana / Romaji converters ---
+  function hiraganaToKatakana(str) {
+    return String(str || '').replace(/[\u3041-\u3096]/g, ch =>
+      String.fromCharCode(ch.charCodeAt(0) + 0x60)
+    );
+  }
+
+  function katakanaToHiragana(str) {
+    return String(str || '').replace(/[\u30A1-\u30F6]/g, ch =>
+      String.fromCharCode(ch.charCodeAt(0) - 0x60)
+    );
+  }
+
+  function kanaToRomaji(input) {
+    const s = katakanaToHiragana(input || '');
+    const digraphs = {
+      'きゃ':'kya','きゅ':'kyu','きょ':'kyo',
+      'ぎゃ':'gya','ぎゅ':'gyu','ぎょ':'gyo',
+      'しゃ':'sha','しゅ':'shu','しょ':'sho','しぇ':'she',
+      'じゃ':'ja','じゅ':'ju','じょ':'jo','じぇ':'je',
+      'ちゃ':'cha','ちゅ':'chu','ちょ':'cho','ちぇ':'che',
+      'にゃ':'nya','にゅ':'nyu','にょ':'nyo',
+      'ひゃ':'hya','ひゅ':'hyu','ひょ':'hyo',
+      'びゃ':'bya','びゅ':'byu','びょ':'byo',
+      'ぴゃ':'pya','ぴゅ':'pyu','ぴょ':'pyo',
+      'みゃ':'mya','みゅ':'myu','みょ':'myo',
+      'りゃ':'rya','りゅ':'ryu','りょ':'ryo',
+      'ふぁ':'fa','ふぃ':'fi','ふぇ':'fe','ふぉ':'fo',
+      'うぃ':'wi','うぇ':'we','うぉ':'wo',
+      'ゔぁ':'va','ゔぃ':'vi','ゔぇ':'ve','ゔぉ':'vo'
+    };
+    const mono = {
+      'あ':'a','い':'i','う':'u','え':'e','お':'o',
+      'か':'ka','き':'ki','く':'ku','け':'ke','こ':'ko',
+      'が':'ga','ぎ':'gi','ぐ':'gu','げ':'ge','ご':'go',
+      'さ':'sa','し':'shi','す':'su','せ':'se','そ':'so',
+      'ざ':'za','じ':'ji','ず':'zu','ぜ':'ze','ぞ':'zo',
+      'た':'ta','ち':'chi','つ':'tsu','て':'te','と':'to',
+      'だ':'da','ぢ':'ji','づ':'zu','で':'de','ど':'do',
+      'な':'na','に':'ni','ぬ':'nu','ね':'ne','の':'no',
+      'は':'ha','ひ':'hi','ふ':'fu','へ':'he','ほ':'ho',
+      'ば':'ba','び':'bi','ぶ':'bu','べ':'be','ぼ':'bo',
+      'ぱ':'pa','ぴ':'pi','ぷ':'pu','ぺ':'pe','ぽ':'po',
+      'ま':'ma','み':'mi','む':'mu','め':'me','も':'mo',
+      'や':'ya','ゆ':'yu','よ':'yo',
+      'ら':'ra','り':'ri','る':'ru','れ':'re','ろ':'ro',
+      'わ':'wa','ゐ':'wi','ゑ':'we','を':'o','ん':'n',
+      'ぁ':'a','ぃ':'i','ぅ':'u','ぇ':'e','ぉ':'o',
+      'ゃ':'ya','ゅ':'yu','ょ':'yo','ゔ':'vu'
+    };
+    let out = '';
+    for (let k = 0; k < s.length; k++) {
+      const ch = s[k];
+      if (ch === 'っ') {
+        const nextPair = s.slice(k + 1, k + 3);
+        const nextRom = digraphs[nextPair] || mono[s[k + 1]] || '';
+        if (nextRom) out += nextRom[0] === 'c' ? 't' : nextRom[0];
+        continue;
+      }
+      if (ch === 'ー') {
+        const m = out.match(/[aeiou]$/);
+        if (m) out += m[0];
+        continue;
+      }
+      const pair = s.slice(k, k + 2);
+      if (digraphs[pair]) {
+        out += digraphs[pair];
+        k++;
+        continue;
+      }
+      out += mono[ch] !== undefined ? mono[ch] : ch;
+    }
+    return out;
+  }
+
+  // --- Chinese & Japanese script helpers ---
+  function getChineseWords() {
+    if (cedictEntries) {
+      return cedictEntries.map(e => [zhScript === 'trad' ? e[0] : e[1], e[2], e[3]]);
+    }
+    return BUILTIN_ZH_WORDS.map(([simp, py, en]) => [
+      zhScript === 'trad' ? (ZH_TRAD[simp] || simp) : simp,
+      py,
+      en
+    ]);
+  }
+
+  function setZhScript(nextMode) {
+    if (zhScript === nextMode) return;
+    zhScript = nextMode;
+    $('btnSimp').classList.toggle('on', zhScript === 'simp');
+    $('btnSimp').setAttribute('aria-pressed', zhScript === 'simp' ? 'true' : 'false');
+    $('btnTrad').classList.toggle('on', zhScript === 'trad');
+    $('btnTrad').setAttribute('aria-pressed', zhScript === 'trad' ? 'true' : 'false');
+    if (lang === 'Chinese' && !poem) {
+      W = getChineseWords();
+      if (i >= W.length) i = 0;
+      render();
+    }
+  }
+
+  function setJpScript(nextMode) {
+    if (jpScript === nextMode) return;
+    jpScript = nextMode;
+    const map = [
+      ['btnJpKanji', 'kanji'],
+      ['btnJpHira', 'hira'],
+      ['btnJpKata', 'kata']
+    ];
+    for (const [id, mode] of map) {
+      const active = jpScript === mode;
+      $(id).classList.toggle('on', active);
+      $(id).setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (lang === 'Japanese' && !poem) {
+      render();
+    }
+  }
+
+  // --- File reading & dictionary parsers ---
+  function readFileHeadBytes(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onerror = () => reject(new Error('Read error'));
+      r.onload = () => resolve(new Uint8Array(r.result || []));
+      r.readAsArrayBuffer(file.slice(0, 4));
+    });
+  }
+
+  function readFileText(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onerror = () => reject(new Error('Read error'));
+      r.onload = () => resolve(String(r.result || ''));
+      r.readAsText(file, 'utf-8');
+    });
+  }
+
+  function parseCedict(text) {
+    const lines = text.split(/\r?\n/);
+    const out = [];
+    for (let k = 0; k < lines.length; k++) {
+      const line = lines[k].trim();
+      if (!line || line[0] === '#') continue;
+      const m = line.match(/^(\S+)\s+(\S+)\s+\[([^\]]+)\]\s+\/(.+)\//);
+      if (!m) continue;
+      const defs = m[4].split('/').filter(Boolean);
+      const def = (defs[0] || '').trim().slice(0, 64);
+      if (!def) continue;
+      out.push([m[1], m[2], m[3], def]);
+    }
+    return out;
+  }
+
+  function extractGlossaryText(node) {
+    if (node == null) return '';
+    if (typeof node === 'string') return node;
+    if (Array.isArray(node)) return node.map(extractGlossaryText).filter(Boolean).join(' ');
+    if (typeof node === 'object') {
+      if (node.content !== undefined) return extractGlossaryText(node.content);
+      if (node.text !== undefined) return String(node.text);
+    }
+    return '';
+  }
+
+  function parseJmdictBank(text) {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      return { entries: [], skipped: true };
+    }
+    if (!Array.isArray(data)) return { entries: [], skipped: true };
+    const entries = [];
+    for (let k = 0; k < data.length; k++) {
+      const row = data[k];
+      if (!Array.isArray(row) || row.length < 6) continue;
+      const expr = String(row[0] || '').trim();
+      const reading = String(row[1] || expr).trim();
+      const glossary = row[5];
+      if (!expr || !Array.isArray(glossary) || !glossary.length) continue;
+      const rawDef = extractGlossaryText(glossary[0]).replace(/\s+/g, ' ').trim();
+      if (!rawDef) continue;
+      const def = rawDef.length > 60 ? rawDef.slice(0, 57).trimEnd() + '…' : rawDef;
+      entries.push([expr, kanaToRomaji(reading), def, reading]);
+    }
+    return { entries, skipped: false };
+  }
+
+  // --- Core utilities ---
+  function mix(arr, from = 0) {
+    for (let k = arr.length - 1; k > from; k--) {
+      const j = from + Math.floor(Math.random() * (k - from + 1));
+      const tmp = arr[k];
+      arr[k] = arr[j];
+      arr[j] = tmp;
+    }
+  }
+
+  function render() {
+    const entry = W[i] || ['', '', ''];
+    const h = entry[0] || '';
+    const p = entry[1] || '';
+    const m = entry[2] || '';
+    const r = entry[3] || '';
+    const isJpWord = lang === 'Japanese' && !poem;
+    const jpKana = isJpWord ? (r || h) : '';
+    const displayText = isJpWord
+      ? (jpScript === 'hira' ? katakanaToHiragana(jpKana) : jpScript === 'kata' ? hiraganaToKatakana(jpKana) : h)
+      : h;
+
+    const n = (lang === 'Sumerian' || lang === 'Akkadian')
+      ? 3
+      : (lang === 'Chinese' || lang === 'Japanese')
+        ? Math.max(1, displayText.length)
+        : Math.max(1, displayText.length * 0.62);
+
+    hz.textContent = displayText;
+    hz.classList.toggle('verse', poem);
+    hz.style.fontSize = poem
+      ? (lang === 'Sumerian' ? 'min(10.5vw, 9vh)' : '')
+      : 'min(' + Math.min(34, 66 / n) + 'vw, ' + Math.min(28, 48 / n) + 'vh)';
+
+    const pyEl = $('py');
+    pyEl.textContent = '';
+    if (show && isJpWord) {
+      const hiraText = katakanaToHiragana(jpKana);
+      const romajiText = (p && /^[a-zA-Z\sāēīōū'’\-]+$/.test(p)) ? p : kanaToRomaji(hiraText);
+      const kSpan = document.createElement('span');
+      kSpan.className = 'py-kana';
+      kSpan.textContent = hiraText;
+      const rSpan = document.createElement('span');
+      rSpan.className = 'py-romaji';
+      rSpan.textContent = romajiText;
+      pyEl.append(kSpan, rSpan);
+    } else if (show) {
+      pyEl.textContent = p;
+    }
+
+    $('en').textContent = m;
+    $('sub').textContent = lang.toUpperCase() + ' · ' + (poem ? 'CONSTELLATION POEM' : D[lang].era);
+    $('ct').textContent = (i + 1).toLocaleString() + ' / ' + W.length.toLocaleString();
+    $('tp').textContent = show ? 'Hide reading' : 'Show reading';
+  }
+
+  function noSound(msg) {
+    show = true;
+    $('st').textContent = msg;
+    render();
+  }
+
+  function say() {
+    if (!S || typeof window.SpeechSynthesisUtterance === 'undefined') {
+      noSound('NO SOUND IN BROWSER · READINGS ON');
+      return;
+    }
+    try {
+      const want = D[lang].voice;
+      const pre = want[0].slice(0, 2);
+      const v = S.getVoices() || [];
+      const findVoice = code => v.find(o => (o.lang || '').replace('_', '-') === code);
+      const voice = want.map(findVoice).find(Boolean) || (pre !== 'zh' && v.find(o => (o.lang || '').startsWith(pre)));
+
+      const entry = W[i] || ['', '', ''];
+      let t = entry[3] || entry[(lang === 'Sumerian' || lang === 'Akkadian') ? 1 : 0] || '';
+      if (lang === 'Latin') t = t.replace(/ae|oe/g, 'e');
+      if (lang === 'Nahuatl' && !entry[3]) t = t.replace(/x/g, 'sh').replace(/ll/g, 'l');
+      if (lang === 'Sumerian' || lang === 'Akkadian') {
+        t = t.replace(/[₀-₉]/g, '').replace(/š/g, 'sh').replace(/g(?=[ei])/g, 'gh');
+      }
+      if (lang === 'Akkadian') t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (lang === 'Maya') t = t.replace(/x/g, 'sh').replace(/’/g, '');
+
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = want[0];
+      u.rate = 0.78;
+      if (voice) u.voice = voice;
+      u.onerror = e => {
+        if (!e || !['canceled', 'interrupted'].includes(e.error)) {
+          noSound('SOUND BLOCKED · READINGS ON');
+        }
+      };
+      S.cancel();
+      S.speak(u);
+    } catch (err) {
+      noSound('SOUND UNAVAILABLE · READINGS ON');
+    }
+  }
+
+  function tick() {
+    const b = $('bar');
+    b.classList.remove('run');
+    if (auto) {
+      void b.offsetWidth;
+      b.classList.add('run');
+    }
+  }
+
+  async function awake() {
+    try {
+      if (auto && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        lock = await navigator.wakeLock.request('screen');
+      } else if (lock && typeof lock.release === 'function') {
+        await lock.release();
+        lock = null;
+      }
+    } catch (e) {}
+  }
+
+  function next() {
+    i++;
+    if (i >= W.length) {
+      if (!poem) mix(W, 0);
+      i = 0;
+    }
+    render();
+    hz.classList.remove('j');
+    void hz.offsetWidth;
+    hz.classList.add('j');
+    burst = 18;
+    say();
+    tick();
+  }
+
+  function toggleMenu(open) {
+    const drawer = $('drawer');
+    const btn = $('menuBtn');
+    const isOpen = drawer.classList.contains('open');
+    const shouldOpen = typeof open === 'boolean' ? open : !isOpen;
+    drawer.classList.toggle('open', shouldOpen);
+    drawer.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+    btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    if (!shouldOpen) {
+      try { hz.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
+  function pick(name) {
+    if (!V[name]) poem = false;
+    lang = name;
+    W = poem
+      ? V[name].split('\n').map((line, k) => {
+          const parts = line.split('|');
+          return [parts[0] || '', parts[1] || '', EN[k] || ''];
+        })
+      : (name === 'Chinese' ? getChineseWords() : D[name].words.map(row => [...row]));
+    if (!poem) mix(W, 0);
+    i = 0;
+
+    hz.lang = D[name].voice[0];
+    hz.dir = D[name].rtl ? 'rtl' : 'ltr';
+
+    for (const b of $('langs').children) {
+      const active = b.dataset.n === name;
+      b.classList.toggle('on', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    const pb = $('poemBtn');
+    pb.classList.toggle('on', poem);
+    pb.setAttribute('aria-pressed', poem ? 'true' : 'false');
+
+    $('st').textContent = poem
+      ? 'POEM MODE · TAP LINE TO HEAR'
+      : 'INCOMING SIGNAL · ' + name.toUpperCase() + (D[name].note ? ' · ' + D[name].note.toUpperCase() : '');
+    render();
+  }
+
+  // Build 2-column channel deck inside drawer
+  Object.keys(D).forEach(name => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.n = name;
+    const active = name === lang;
+    if (active) b.className = 'on';
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    const ic = document.createElement('span');
+    ic.className = 'ic';
+    ic.textContent = D[name].icon;
+    const tx = document.createElement('span');
+    tx.textContent = name;
+    b.append(ic, tx);
+    b.addEventListener('click', () => {
+      pick(name);
+      toggleMenu(false);
+      burst = 18;
+      say();
+      tick();
+    });
+    $('langs').append(b);
+  });
+
+  // Poem Mode toggle
+  $('poemBtn').addEventListener('click', () => {
+    poem = !poem;
+    pick(poem && !V[lang] ? 'Chinese' : lang);
+    toggleMenu(false);
+    burst = 22;
+    say();
+    tick();
+  });
+
+  // Chinese script toggles
+  $('btnSimp').addEventListener('click', () => setZhScript('simp'));
+  $('btnTrad').addEventListener('click', () => setZhScript('trad'));
+
+  // Japanese script toggles
+  $('btnJpKanji').addEventListener('click', () => setJpScript('kanji'));
+  $('btnJpHira').addEventListener('click', () => setJpScript('hira'));
+  $('btnJpKata').addEventListener('click', () => setJpScript('kata'));
+
+  // CC-CEDICT file importer (no restrictive accept attribute + PK zip detection)
+  $('cedictFile').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const status = $('cedictStatus');
+    const name = (file.name || '').toLowerCase();
+
+    if (name.endsWith('.zip')) {
+      status.textContent = 'Zip file — extract cedict_ts.u8 first';
+      e.target.value = '';
+      return;
+    }
+
+    status.textContent = 'Checking file…';
+    try {
+      const bytes = await readFileHeadBytes(file);
+      if (bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b) {
+        status.textContent = 'Zip file — extract cedict_ts.u8 first';
+        e.target.value = '';
+        return;
+      }
+
+      status.textContent = 'Parsing dictionary…';
+      const text = await readFileText(file);
+      setTimeout(() => {
+        try {
+          const parsed = parseCedict(text);
+          if (!parsed.length) {
+            status.textContent = 'No CC-CEDICT entries found';
+            e.target.value = '';
+            return;
+          }
+          cedictEntries = parsed;
+          status.textContent = 'Loaded: ' + parsed.length.toLocaleString() + ' entries';
+          $('cedictReset').hidden = false;
+          poem = false;
+          pick('Chinese');
+          $('st').textContent = 'CC-CEDICT LOADED · ' + parsed.length.toLocaleString() + ' ENTRIES';
+          burst = 24;
+        } catch (err) {
+          status.textContent = 'Parse error';
+        }
+        e.target.value = '';
+      }, 20);
+    } catch (err) {
+      status.textContent = 'Could not read file';
+      e.target.value = '';
+    }
+  });
+
+  $('cedictReset').addEventListener('click', () => {
+    cedictEntries = null;
+    $('cedictStatus').textContent = 'Built-in: ' + BUILTIN_ZH_WORDS.length + ' words';
+    $('cedictReset').hidden = true;
+    if (lang === 'Chinese' && !poem) {
+      pick('Chinese');
+    } else {
+      $('st').textContent = 'CHINESE DICTIONARY RESET TO BUILT-IN';
+    }
+  });
+
+  // JMdict multi-file importer (no restrictive accept attribute + PK zip detection)
+  $('jmdictFile').addEventListener('change', async e => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const status = $('jmdictStatus');
+    status.textContent = 'Checking ' + files.length + ' file(s)…';
+
+    const allEntries = [];
+    let loadedFiles = 0;
+    let skippedFiles = 0;
+    let zipFound = false;
+
+    try {
+      for (let k = 0; k < files.length; k++) {
+        const file = files[k];
+        const lower = (file.name || '').toLowerCase();
+
+        if (lower.endsWith('.zip')) {
+          zipFound = true;
+          skippedFiles++;
+          continue;
+        }
+        if (lower === 'index.json' || lower.startsWith('tag_bank')) {
+          skippedFiles++;
+          continue;
+        }
+
+        const bytes = await readFileHeadBytes(file);
+        if (bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b) {
+          zipFound = true;
+          skippedFiles++;
+          continue;
+        }
+
+        status.textContent = 'Parsing ' + (k + 1) + '/' + files.length + '…';
+        const text = await readFileText(file);
+        const res = parseJmdictBank(text);
+        if (res.skipped || !res.entries.length) {
+          skippedFiles++;
+          continue;
+        }
+        for (let j = 0; j < res.entries.length; j++) allEntries.push(res.entries[j]);
+        loadedFiles++;
+      }
+
+      if (!allEntries.length) {
+        status.textContent = zipFound
+          ? 'Zip file — extract term_bank_*.json first'
+          : 'No term_bank entries found';
+        e.target.value = '';
+        return;
+      }
+
+      jmdictEntries = allEntries;
+      D.Japanese.words = jmdictEntries;
+      const skipNote = skippedFiles ? ' (' + skippedFiles + ' skipped)' : '';
+      status.textContent = 'Loaded ' + allEntries.length.toLocaleString() + ' from ' + loadedFiles + ' file(s)' + skipNote;
+      $('jmdictReset').hidden = false;
+      poem = false;
+      pick('Japanese');
+      toggleMenu(false);
+      $('st').textContent = 'JMDICT LOADED · ' + allEntries.length.toLocaleString() + ' ENTRIES';
+      burst = 24;
+    } catch (err) {
+      status.textContent = 'Could not read selected file(s)';
+    }
+    e.target.value = '';
+  });
+
+  $('jmdictReset').addEventListener('click', () => {
+    jmdictEntries = null;
+    D.Japanese.words = BUILTIN_JP_WORDS.map(row => [...row]);
+    $('jmdictStatus').textContent = 'Built-in: ' + BUILTIN_JP_WORDS.length + ' words';
+    $('jmdictReset').hidden = true;
+    if (lang === 'Japanese' && !poem) {
+      pick('Japanese');
+    } else {
+      $('st').textContent = 'JAPANESE DICTIONARY RESET TO BUILT-IN';
+    }
+  });
+
+  // Drawer open/close handlers
+  $('menuBtn').addEventListener('click', () => toggleMenu());
+  $('closeDeck').addEventListener('click', () => toggleMenu(false));
+  $('drawer').addEventListener('click', e => {
+    if (e.target === $('drawer')) toggleMenu(false);
+  });
+
+  // Main interactive controls
+  hz.addEventListener('click', () => { burst = 10; say(); });
+  $('say').addEventListener('click', () => { burst = 10; say(); });
+  $('nx').addEventListener('click', next);
+  $('bar').addEventListener('animationend', next);
+  $('tp').addEventListener('click', () => { show = !show; render(); });
+
+  $('auto').addEventListener('click', () => {
+    auto = !auto;
+    $('auto').textContent = auto ? '⏸ Pause' : '▶ Auto';
+    $('auto').classList.toggle('on', auto);
+    $('auto').setAttribute('aria-pressed', auto ? 'true' : 'false');
+    if (auto) say();
+    tick();
+    awake();
+  });
+
+  // Optional Fullscreen button if supported
+  try {
+    const root = document.documentElement;
+    const rq = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (rq && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+      const f = document.createElement('button');
+      f.type = 'button';
+      f.textContent = '⛶ Full';
+      f.addEventListener('click', () => {
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+          } else {
+            rq.call(root);
+          }
+        } catch (e) {}
+      });
+      $('transport').classList.add('has-full');
+      $('transport').append(f);
+    }
+  } catch (e) {}
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && auto) awake();
+  });
+
+  window.addEventListener('keydown', e => {
+    const isOpen = $('drawer').classList.contains('open');
+    if (e.key === 'Escape' && isOpen) toggleMenu(false);
+    else if (e.key === 'ArrowRight' && !isOpen) next();
+  });
+
+  // Safe initial render
+  try { if (S) S.getVoices(); } catch (e) {}
+  render();
+
+  // --- Animated Wireframe Alien + Perspective Grid + Poem Constellation Canvas ---
+  try {
+    const cv = $('bg');
+    const ctx = cv ? cv.getContext('2d') : null;
+    if (cv && ctx) {
+      const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let w = 0, h = 0, d = 1;
+
+      const size = () => {
+        w = cv.clientWidth || 360;
+        h = cv.clientHeight || 640;
+        d = window.devicePixelRatio || 1;
+        cv.width = Math.max(1, Math.floor(w * d));
+        cv.height = Math.max(1, Math.floor(h * d));
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+      };
+
+      const rad = y => Math.sqrt(Math.max(0, 1 - y * y)) * (y < 0 ? 1 : 1 - 0.55 * y);
+
+      const line = (pts, col, al) => {
+        ctx.beginPath();
+        for (let k = 0; k < pts.length; k++) {
+          if (k === 0) ctx.moveTo(pts[k][0], pts[k][1]);
+          else ctx.lineTo(pts[k][0], pts[k][1]);
+        }
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = al;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      };
+
+      const draw = t => {
+        ctx.clearRect(0, 0, w, h);
+        const cx = w * 0.5;
+        const cy = h * 0.34;
+        const s = Math.min(w * 0.34, h * 0.21);
+        const a = Math.sin(t / 1900) * 0.65;
+        const TAU = Math.PI * 2;
+
+        const pr = (X, Y, Z) => {
+          const k = 4 / (4 - (Z * Math.cos(a) - X * Math.sin(a)));
+          return [cx + (X * Math.cos(a) + Z * Math.sin(a)) * s * k, cy + Y * 1.28 * s * k];
+        };
+        const ring = (f, y) => {
+          const r = rad(y);
+          return pr(r * Math.sin(f), y, r * Math.cos(f));
+        };
+
+        // Wireframe alien head
+        for (let j = 1; j < 10; j++) {
+          const p = [];
+          for (let k = 0; k <= 24; k++) p.push(ring(k / 24 * TAU, -Math.cos(j / 10 * Math.PI)));
+          line(p, '#3dff9e', 0.22);
+        }
+        for (let k = 0; k < 12; k++) {
+          const p = [];
+          for (let j = 0; j <= 16; j++) p.push(ring(k / 12 * TAU, -Math.cos(j / 16 * Math.PI)));
+          line(p, '#3dff9e', 0.16);
+        }
+        for (const e of [-1, 1]) {
+          const p = [];
+          const g = -e * 0.5;
+          for (let k = 0; k <= 20; k++) {
+            const u = Math.cos(k / 20 * TAU) * 0.3;
+            const v = Math.sin(k / 20 * TAU) * 0.12;
+            const X = e * 0.36 + u * Math.cos(g) - v * Math.sin(g);
+            const Y = 0.2 + u * Math.sin(g) + v * Math.cos(g);
+            const r = rad(Y);
+            p.push(pr(X, Y, Math.sqrt(Math.max(0.02, r * r - X * X))));
+          }
+          line(p, '#ff2bd0', 0.45);
+        }
+
+        // Cyan perspective floor grid
+        const hy = h * 0.66;
+        for (let k = -7; k <= 7; k++) {
+          line([[cx + k * 14, hy], [cx + k * w * 0.22, h]], '#25e6ff', 0.16);
+        }
+        for (let k = 0; k < 6; k++) {
+          const y = hy + Math.pow((k + (t / 1100) % 1) / 6, 2) * (h - hy);
+          line([[0, y], [w, y]], '#25e6ff', 0.15);
+        }
+
+        // 14-star constellation in Poem mode
+        if (poem) {
+          const q = [
+            [0.10, 0.18], [0.22, 0.12], [0.34, 0.20], [0.47, 0.12], [0.60, 0.19],
+            [0.73, 0.13], [0.87, 0.22], [0.91, 0.36], [0.85, 0.52], [0.72, 0.62],
+            [0.55, 0.56], [0.38, 0.66], [0.20, 0.58], [0.09, 0.42]
+          ].map(p => [p[0] * w, p[1] * h]);
+          line(q.slice(0, i + 1), '#25e6ff', 0.7);
+          q.forEach((p, k) => {
+            ctx.globalAlpha = k === 13 ? 0.3 + 0.2 * Math.sin(t / 400) : k <= i ? 1 : 0.25;
+            ctx.fillStyle = k === 13 ? '#ff2bd0' : '#eafff4';
+            ctx.beginPath();
+            ctx.arc(p[0], p[1], k === i ? 4.5 : 2.3, 0, TAU);
+            ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+        }
+
+        // Subtle glitch bursts
+        if (!still && (burst > 0 || Math.random() < 0.015)) {
+          burst = Math.max(0, burst - 1);
+          for (let k = 0; k < 3; k++) {
+            const y = Math.random() * h;
+            const sh = 2 + Math.random() * 14;
+            try {
+              ctx.drawImage(cv, 0, y * d, w * d, sh * d, (Math.random() - 0.5) * 40, y, w, sh);
+            } catch (e) {}
+            ctx.fillStyle = k % 2 ? '#ff2bd044' : '#25e6ff44';
+            ctx.fillRect(Math.random() * w, y, Math.random() * 80, 2);
+          }
+        }
+      };
+
+      const loop = t => {
+        if (cv.clientWidth !== w || cv.clientHeight !== h) size();
+        draw(still ? 0 : t);
+        if (!still) requestAnimationFrame(loop);
+      };
+
+      size();
+      draw(0);
+      if (typeof ResizeObserver !== 'undefined') {
+        try {
+          new ResizeObserver(() => { size(); if (still) draw(0); }).observe(cv);
+        } catch (e) {}
+      }
+      if (!still) requestAnimationFrame(loop);
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
